@@ -20,7 +20,13 @@ from markdown_it import MarkdownIt
 
 ROOT = pathlib.Path(__file__).parent
 SRC = ROOT / "src"
+SITE = "https://mtonio.com"
 RECENT = 3
+INTRO = ("Senior MLOps Engineer in Málaga, Spain. Seven years building data platforms and ml infra. "
+         "These days, I do AI agent harnesses and platforms.")
+# Link preview image: Dresden Codex pp. 60 + 47, SLUB Dresden scans (public domain), colour-graded
+OG_IMAGE = ("/og.jpg", "Dresden Codex pages 60 and 47: three figures on a red ground beside glyph columns "
+            "and a seated blue figure")
 CV = "https://docs.google.com/document/d/e/2PACX-1vT_SwY7YOLwgO5fN6P6FAJj2lhnoE2tpRY0Z_sCT3lMH1pGZ__X4Q5CkOiGWLECo-5BqHWT9CSjbN-W/pub"
 SOCIAL = ('<a href="https://github.com/tonio-m">GitHub</a> &nbsp;/&nbsp; '
           '<a href="https://twitter.com/0toinpu0">X</a> &nbsp;/&nbsp; '
@@ -47,7 +53,27 @@ def nav(active: str) -> str:
     return '<nav aria-label="Site">' + "".join(tabs) + "</nav>"
 
 
-def page(title: str, active: str, figure: str, body: str, lang: str = "en") -> str:
+def preview_tags(title: str, path: str, desc: str) -> str:
+    """Open Graph + Twitter card tags, so links to the page unfurl with the codex image."""
+    title, desc = html.escape(title), html.escape(desc)
+    image, alt = OG_IMAGE
+    return f"""<meta name="description" content="{desc}">
+<meta name="theme-color" content="#272822">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="mtonio.com">
+<meta property="og:url" content="{SITE}{path}">
+<meta property="og:title" content="{title}">
+<meta property="og:description" content="{desc}">
+<meta property="og:image" content="{SITE}{image}">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="{html.escape(alt)}">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image:alt" content="{html.escape(alt)}">"""
+
+
+def page(title: str, active: str, figure: str, body: str, path: str,
+         desc: str = INTRO, lang: str = "en") -> str:
     glyph, pos = FIGURES[figure]
     return f"""<!doctype html>
 <html lang="{lang}">
@@ -55,6 +81,8 @@ def page(title: str, active: str, figure: str, body: str, lang: str = "en") -> s
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{html.escape(title)}</title>
+{preview_tags(title, path, desc)}
+<link rel="canonical" href="{SITE}{path}">
 <script>try{{if(localStorage.getItem('theme')==='lt')document.documentElement.className='lt'}}catch(e){{}}</script>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
@@ -111,7 +139,7 @@ def render_markdown(text: str) -> str:
 def home(essays: list[dict]) -> str:
     rows = "\n".join(essay_row(e) for e in essays[:RECENT])
     body = f"""<main style="margin-top:64px">
-<p class="lede">Senior MLOps Engineer in Málaga, Spain. Seven years building data platforms and ml infra. These days, I do AI agent harnesses and platforms.</p>
+<p class="lede">{INTRO}</p>
 <details class="recent">
 <summary class="tab"><span style="display:inline-flex;align-items:center;gap:10px"><i></i>RECENT</span><span class="count mono">{min(RECENT, len(essays))} essays</span></summary>
 <div class="recent-list">
@@ -121,7 +149,7 @@ def home(essays: list[dict]) -> str:
 <p style="margin:18px 0 0;font-size:16px"><a href="/essays">All essays →</a></p>
 <p style="margin:56px 0 0;font-size:15px" class="soft">{SOCIAL}</p>
 </main>"""
-    return page("tonio", "home", "home", body)
+    return page("tonio", "home", "home", body, "/")
 
 
 def essays_index(essays: list[dict]) -> str:
@@ -132,7 +160,8 @@ def essays_index(essays: list[dict]) -> str:
         parts.append(f'<h2 class="year">{year}</h2>')
         parts += [essay_row(e) for e in essays if e["date"].year == year]
     parts.append("</main>")
-    return page("Essays - tonio", "essays", "essays", "\n".join(parts))
+    return page("Essays - tonio", "essays", "essays", "\n".join(parts), "/essays",
+                "Essays and study notes by tonio, in English and Portuguese.")
 
 
 def essay_page(e: dict) -> str:
@@ -151,12 +180,13 @@ def essay_page(e: dict) -> str:
 <div class="dots" style="margin-top:40px"></div>
 <p class="end" style="margin-top:18px"><a href="/essays">← All essays</a><span class="soft">github@mtonio.com</span></p>
 </article></main>"""
-    return page(f'{e["title"]} - tonio', "essays", "essay", body, e.get("lang", "en"))
+    desc = e.get("subtitle", f'{e["id"]} · {e["date"]:%b %Y} · {e["confidence"]}')
+    return page(f'{e["title"]} - tonio', "essays", "essay", body, f'/essays/{e["slug"]}', desc, e.get("lang", "en"))
 
 
 def static_page(name: str, title: str) -> str:
     body = "<main>\n" + (SRC / "pages" / f"{name}.html").read_text() + "</main>"
-    return page(title, name, name, body)
+    return page(title, name, name, body, f"/{name}")
 
 
 def main() -> None:
