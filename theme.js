@@ -1,18 +1,15 @@
-// Light/dark switch: a pull-chain click sound, the choice kept in localStorage.
+// Light/dark switch: a light switch click, the choice kept in localStorage.
 // The <head> of every page applies a saved choice before first paint.
 (function () {
-  var root = document.documentElement, sw = document.querySelector('.sw'), ac;
+  var root = document.documentElement, sw = document.querySelector('.sw');
 
-  function click(t0, vol) {
-    try {
-      ac = ac || new (window.AudioContext || window.webkitAudioContext)();
-      var n = Math.floor(ac.sampleRate * 0.025), buf = ac.createBuffer(1, n, ac.sampleRate), d = buf.getChannelData(0);
-      for (var i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 5);
-      var src = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
-      src.buffer = buf; f.type = 'bandpass'; f.frequency.value = 3200; f.Q.value = 1.4; g.gain.value = vol;
-      src.connect(f); f.connect(g); g.connect(ac.destination);
-      src.start(ac.currentTime + t0);
-    } catch (e) {}
+  // Wall light switch, CC0: freesound.org/s/440499 (ChrisTutorials).
+  // The click lands ~120ms in, so playback skips the lead-in.
+  var snd = new Audio('/switch.mp3');
+  snd.volume = 0.6;
+
+  function click() {
+    try { snd.currentTime = 0.12; snd.play().catch(function () {}); } catch (e) {}
   }
 
   function label() {
@@ -22,7 +19,7 @@
   }
 
   sw.addEventListener('click', function () {
-    click(0, 0.8); click(0.09, 0.35);
+    click();
     var light = root.classList.toggle('lt');
     try { localStorage.setItem('theme', light ? 'lt' : 'dk'); } catch (e) {}
     label();
