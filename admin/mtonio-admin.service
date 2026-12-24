@@ -1,0 +1,18 @@
+[Unit]
+Description=mtonio.com admin API (edits src/*.md and rebuilds the site)
+After=network-online.target
+
+[Service]
+WorkingDirectory=/var/www/mtonio.com
+EnvironmentFile=/etc/mtonio-admin.env
+ExecStart=/opt/mtonio-admin/venv/bin/python admin/server.py 8790
+Restart=always
+RestartSec=2
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+ReadWritePaths=/var/www/mtonio.com
+
+[Install]
+WantedBy=multi-user.target

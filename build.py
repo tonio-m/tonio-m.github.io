@@ -6,9 +6,12 @@
 
     uv run build.py
 
-Essays are src/essays/<slug>.md with a small `key: value` front matter
-(title, date, confidence, lang, optional subtitle and disclaimer).
-Pages are src/pages/<name>.html fragments wrapped in the site shell.
+Everything written by hand is Markdown under src/:
+  src/essays/<slug>.md  essays, with a small `key: value` front matter
+                        (title, date, confidence, lang, optional subtitle and disclaimer)
+  src/pages/home.md     the intro line on the home page (also the link preview description)
+  src/pages/about.md    the about page text
+admin/server.py edits these same files and calls build() after each change.
 """
 import datetime
 import html
@@ -22,17 +25,16 @@ ROOT = pathlib.Path(__file__).parent
 SRC = ROOT / "src"
 SITE = "https://mtonio.com"
 RECENT = 3
-INTRO = ("Marco Vieira, Senior MLOps Engineer in Málaga, Spain. Seven years building data platforms and ml infra. "
-         "These days, I do AI agent harnesses and platforms.")
-# Link preview image: Dresden Codex pp. 60 + 47, SLUB Dresden scans (public domain), colour-graded
-OG_IMAGE = ("/og.jpg", "Dresden Codex pages 60 and 47: three figures on a red ground beside glyph columns "
-            "and a seated blue figure")
 CV = "https://docs.google.com/document/d/e/2PACX-1vT_SwY7YOLwgO5fN6P6FAJj2lhnoE2tpRY0Z_sCT3lMH1pGZ__X4Q5CkOiGWLECo-5BqHWT9CSjbN-W/pub"
 SOCIAL = ('<a href="https://github.com/tonio-m">GitHub</a> &nbsp;/&nbsp; '
           '<a href="https://twitter.com/0toinpu0">X</a> &nbsp;/&nbsp; '
           '<a href="https://www.linkedin.com/in/vieira-marco/">LinkedIn</a>')
 CONFIDENCE = {"study notes": "c-study", "certain": "c-certain", "fairly confident": "c-fair",
               "half joking": "c-joke", "outdated": "c-old"}
+LANGS = ("en", "pt")
+# Link preview image: Dresden Codex pp. 60 + 47, SLUB Dresden scans (public domain), colour-graded
+OG_IMAGE = ("/og.jpg", "Dresden Codex pages 60 and 47: three figures on a red ground beside glyph columns "
+            "and a seated blue figure")
 # Background glyph per page: (file in glyphs/, inline position from the design)
 FIGURES = {
     "home": ("descending-god", "right:-40px;top:40px;width:560px;height:1400px"),
@@ -72,8 +74,7 @@ def preview_tags(title: str, path: str, desc: str) -> str:
 <meta name="twitter:image:alt" content="{html.escape(alt)}">"""
 
 
-def page(title: str, active: str, figure: str, body: str, path: str,
-         desc: str = INTRO, lang: str = "en") -> str:
+def page(title: str, active: str, figure: str, body: str, path: str, desc: str, lang: str = "en") -> str:
     glyph, pos = FIGURES[figure]
     return f"""<!doctype html>
 <html lang="{lang}">
@@ -101,23 +102,34 @@ def page(title: str, active: str, figure: str, body: str, path: str,
 <footer><div class="dots"></div><p class="mono">mtonio.com</p></footer>
 </div>
 </div>
-<script src="/theme.js"></script>
+<script src="/site.js"></script>
 </body>
 </html>
 """
 
 
-def parse_essay(path: pathlib.Path) -> dict:
-    _, front, body = path.read_text().split("---\n", 2)
-    meta = dict(line.split(": ", 1) for line in front.strip().splitlines())
-    meta["slug"] = path.stem
-    meta["date"] = datetime.date.fromisoformat(meta["date"])
-    meta["body"] = body
+def parse_essay(text: str, slug: str) -> dict:
+    """Split an essay file into its front matter fields and Markdown body. Raises ValueError if malformed."""
+    try:
+        _, front, body = text.split("---\n", 2)
+        meta = dict(line.split(": ", 1) for line in front.strip().splitlines())
+        meta["date"] = datetime.date.fromisoformat(meta["date"])
+    except (ValueError, KeyError) as e:
+        raise ValueError("front matter needs ---, then `key: value` lines with title, date (YYYY-MM-DD), "
+                         "confidence and lang, then ---") from e
+    if not meta.get("title"):
+        raise ValueError("front matter is missing a title")
+    if meta.get("confidence") not in CONFIDENCE:
+        raise ValueError(f"confidence must be one of: {', '.join(CONFIDENCE)}")
+    if meta.get("lang", "en") not in LANGS:
+        raise ValueError(f"lang must be one of: {', '.join(LANGS)}")
+    meta["slug"], meta["body"] = slug, body
     return meta
 
 
 def load_essays() -> list[dict]:
-    essays = sorted((parse_essay(p) for p in (SRC / "essays").glob("*.md")), key=lambda e: e["date"])
+    paths = (SRC / "essays").glob("*.md")
+    essays = sorted((parse_essay(p.read_text(), p.stem) for p in paths), key=lambda e: e["date"])
     for n, e in enumerate(essays, 1):
         e["id"] = f"E-{n:03d}"
     return essays[::-1]
@@ -136,10 +148,15 @@ def render_markdown(text: str) -> str:
     return re.sub(r"<(/?)h([1-5])>", lambda m: f"<{m[1]}h{int(m[2]) + 1}>", out)
 
 
-def home(essays: list[dict]) -> str:
+def plain(text: str) -> str:
+    """Markdown to one line of plain text, for meta descriptions."""
+    return " ".join(re.sub(r"<[^>]+>", "", md.render(text)).split())
+
+
+def home(essays: list[dict], intro: str) -> str:
     rows = "\n".join(essay_row(e) for e in essays[:RECENT])
     body = f"""<main style="margin-top:64px">
-<p class="lede">{INTRO}</p>
+<div class="lede" data-doc="pages/home">{md.render(intro)}</div>
 <details class="recent">
 <summary class="tab"><span style="display:inline-flex;align-items:center;gap:10px"><i></i>RECENT</span><span class="count mono">{min(RECENT, len(essays))} essays</span></summary>
 <div class="recent-list">
@@ -149,7 +166,7 @@ def home(essays: list[dict]) -> str:
 <p style="margin:18px 0 0;font-size:16px"><a href="/essays">All essays →</a></p>
 <p style="margin:56px 0 0;font-size:15px" class="soft">{SOCIAL}</p>
 </main>"""
-    return page("tonio", "home", "home", body, "/")
+    return page("tonio", "home", "home", body, "/", plain(intro))
 
 
 def essays_index(essays: list[dict]) -> str:
@@ -169,7 +186,7 @@ def essay_page(e: dict) -> str:
     sub = f'<p class="subtitle">{html.escape(e["subtitle"])}</p>' if "subtitle" in e else ""
     disc = (f'<p class="disclaimer"><span class="mono">disclaimer:</span> {html.escape(e["disclaimer"])}</p>'
             if "disclaimer" in e else "")
-    body = f"""<main><article>
+    body = f"""<main><article data-doc="essays/{e["slug"]}">
 <p class="meta mono"><a href="/essays">← Essays</a> &#160; <span style="color:var(--id)">{e["id"]}</span> · {e["date"]:%b %Y} · {minutes} min · <span class="{CONFIDENCE[e["confidence"]]}">[{e["confidence"]}]</span></p>
 <h1>{html.escape(e["title"])}</h1>
 {sub}
@@ -184,21 +201,30 @@ def essay_page(e: dict) -> str:
     return page(f'{e["title"]} - tonio', "essays", "essay", body, f'/essays/{e["slug"]}', desc, e.get("lang", "en"))
 
 
-def static_page(name: str, title: str) -> str:
-    body = "<main>\n" + (SRC / "pages" / f"{name}.html").read_text() + "</main>"
-    return page(title, name, name, body, f"/{name}")
+def about(text: str, intro: str) -> str:
+    body = f"""<main><h1>About</h1>
+<div class="prose about" data-doc="pages/about">
+{md.render(text)}</div>
+<dl>
+<dt class="mono">contact</dt><dd><a href="mailto:contact@mtonio.com">contact@mtonio.com</a></dd>
+<dt class="mono">elsewhere</dt><dd>{SOCIAL}</dd>
+</dl>
+</main>"""
+    return page("About - tonio", "about", "about", body, "/about", plain(intro))
 
 
-def main() -> None:
+def build() -> int:
+    """Rebuild every page from src/. Returns the number of pages written."""
     essays = load_essays()
+    intro = (SRC / "pages" / "home.md").read_text()
     (ROOT / "essays").mkdir(exist_ok=True)
-    out = {"index.html": home(essays), "essays.html": essays_index(essays),
-           "about.html": static_page("about", "About - tonio")}
+    out = {"index.html": home(essays, intro), "essays.html": essays_index(essays),
+           "about.html": about((SRC / "pages" / "about.md").read_text(), intro)}
     out |= {f'essays/{e["slug"]}.html': essay_page(e) for e in essays}
     for name, text in out.items():
         (ROOT / name).write_text(text)
-    print(f"built {len(out)} pages ({len(essays)} essays)")
+    return len(out)
 
 
 if __name__ == "__main__":
-    main()
+    print(f"built {build()} pages")

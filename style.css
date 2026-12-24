@@ -52,6 +52,8 @@ h1{margin:0;font-weight:400;font-size:40px;line-height:1.1;letter-spacing:.04em}
 
 /* home: recent essays */
 .lede{margin:0 0 40px;font-size:20px;line-height:1.5;max-width:30em}
+.lede p{margin:0 0 12px}
+.lede p:last-child{margin:0}
 details.recent summary{width:100%;justify-content:space-between;list-style:none}
 details.recent summary::-webkit-details-marker{display:none}
 details.recent[open] summary{background:var(--ink);color:var(--bg)}
@@ -62,6 +64,8 @@ details.recent[open] summary .count::after{content:" ▾"}
 .recent-list{border-left:2px solid var(--line);margin-top:6px;padding-left:12px}
 
 /* about */
+.prose.about{margin-top:28px}
+.prose.about p:last-child{margin-bottom:0}
 dl{margin:40px 0 0;display:grid;grid-template-columns:120px minmax(0,1fr);gap:8px 16px;font-size:16px}
 dt{font-size:13px;color:var(--soft);padding-top:3px}
 dd{margin:0}
@@ -90,3 +94,24 @@ article h1{margin-top:14px;font-size:42px;letter-spacing:.02em}
 .prose th,.prose td{border:1px solid var(--line);padding:6px 10px;text-align:left}
 .prose hr{border:0;height:6px;margin:30px 0;background-image:radial-gradient(circle,var(--soft) 1.2px,transparent 1.6px);background-size:12px 6px}
 .end{margin:40px 0 0;font-size:15px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+
+/* admin mode (only ever shown after the token is pasted; see admin.js) */
+.adm-bar{position:fixed;z-index:20;right:max(16px,env(safe-area-inset-right,0px));bottom:max(16px,env(safe-area-inset-bottom,0px));display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:8px;background:var(--pan);outline:1px solid var(--line);font-size:13px}
+.adm-bar .who{padding:0 6px;color:var(--id);font-size:12px}
+.adm-btn{min-height:36px;padding:0 12px;border:0;background:var(--bg);color:var(--ink);font:500 13px 'Zen Kaku Gothic New',sans-serif;letter-spacing:.08em;cursor:pointer}
+.adm-btn:hover{outline:1px solid var(--ink);outline-offset:1px}
+.adm-btn.go{background:var(--ink);color:var(--bg)}
+.adm-btn.danger{color:var(--hot)}
+.adm-btn:disabled{opacity:.5;cursor:wait}
+.adm-ed{margin-top:30px;display:grid;gap:10px}
+.adm-tabs,.adm-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.adm-tabs .adm-btn[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
+.adm-ed textarea{width:100%;min-height:60vh;padding:14px 16px;border:1px solid var(--line);background:var(--pan);color:var(--ink);font:14px/1.6 'JetBrains Mono',ui-monospace,monospace;resize:vertical}
+.adm-ed textarea:focus{outline:2px solid var(--hot);outline-offset:0}
+.adm-preview{min-height:30vh;padding:4px 0;border-top:1px dashed var(--line)}
+.adm-msg{margin:0;font-size:13px;color:var(--soft)}
+.adm-msg.err{color:var(--hot)}
+.adm-form{display:grid;gap:10px;grid-template-columns:110px minmax(0,1fr);align-items:center;margin-top:30px}
+.adm-form label{font-size:13px;color:var(--soft)}
+.adm-form input,.adm-form select{min-height:38px;padding:0 10px;border:1px solid var(--line);background:var(--pan);color:var(--ink);font:15px 'Zen Kaku Gothic New',sans-serif}
+.adm-form .adm-row{grid-column:1/-1}
