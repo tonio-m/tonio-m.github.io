@@ -22,7 +22,7 @@ ROOT = pathlib.Path(__file__).parent
 SRC = ROOT / "src"
 SITE = "https://mtonio.com"
 RECENT = 3
-INTRO = ("Senior MLOps Engineer in Málaga, Spain. Seven years building data platforms and ml infra. "
+INTRO = ("Marco Vieira, Senior MLOps Engineer in Málaga, Spain. Seven years building data platforms and ml infra. "
          "These days, I do AI agent harnesses and platforms.")
 # Link preview image: Dresden Codex pp. 60 + 47, SLUB Dresden scans (public domain), colour-graded
 OG_IMAGE = ("/og.jpg", "Dresden Codex pages 60 and 47: three figures on a red ground beside glyph columns "
