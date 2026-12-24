@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="pt">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>🐳 dump kubernetes cka - tonio</title>
+<script>try{if(localStorage.getItem('theme')==='lt')document.documentElement.className='lt'}catch(e){}</script>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<div class="page">
+<span class="mk" aria-hidden="true" style="--glyph:url(/glyphs/deity-smoke.svg);right:-160px;top:150px;width:580px;height:640px"></span>
+<div class="wrap">
+<header><a class="home" href="/">tonio</a><nav aria-label="Site"><a class="tab on" href="/essays"><i></i>ESSAYS</a><a class="tab" href="/projects"><i></i>PROJECTS</a><a class="tab" href="/about"><i></i>ABOUT</a><a class="tab" href="https://docs.google.com/document/d/e/2PACX-1vT_SwY7YOLwgO5fN6P6FAJj2lhnoE2tpRY0Z_sCT3lMH1pGZ__X4Q5CkOiGWLECo-5BqHWT9CSjbN-W/pub" target="_blank" rel="noopener"><i></i>CV ↗</a><button class="sw" type="button" aria-label="Switch to light mode"><b></b></button></nav></header>
+<div class="dots" style="margin-top:14px"></div>
+<main><article>
+<p class="meta mono"><a href="/essays">← Essays</a> &#160; <span style="color:var(--id)">E-005</span> · Aug 2025 · 13 min · <span class="c-study">[study notes]</span></p>
+<h1>🐳 dump kubernetes cka</h1>
+
+
+<div class="prose">
+<h2>intro</h2>
+<p>isso é um dump do que eu aprendi e anotei estudando kubernetes pra CKA.</p>
+<p>essas anotações foram feitas pra mim, então se não entendeu algo se vira (ou me pergunta github@mtonio.com).</p>
+<p>hoje em dia tudo da pra copiar e colar pra uma LLM, então o importante é manter palavras-chave, explicações de conceitos e edge cases, os especificos</p>
+<h2>core</h2>
+<h3>kubectl</h3>
+<p>k get all -A</p>
+<p>lembra de usar a API reference ao invés de ficar perdido na documentação deles https://kubernetes.io/docs/reference/generated/kubectl/kubectl-commands</p>
+<h3>pods</h3>
+<p>k get pods --selector env=dev</p>
+<p>k run podname --image=x --labels=&quot;a=foo,b=bar&quot;</p>
+<p>k run podname --image=x --dry-run=client -o=yaml</p>
+<p>use k get pod x -o=yaml &gt; pod.yaml pra recriar o pod</p>
+<p>k get pods -o=wide (pode ver em que node os pods estão)</p>
+<p>você pode especificar <strong>Requests</strong> minimos e <strong>Limits</strong> máximos para os cpu e memória de um pod</p>
+<p>quando você coloca --expose --port 80, ele cria um service clusterIp pra você junto com o pod</p>
+<p>CrashLoopBackOff num pod pode ser varias coisas, se você der k get pod, dentro do yaml tem a razão pela qual ele deu erro</p>
+<p>k logs podname --container=x pra ver os logs do pod</p>
+<p>quando um pod é filho de um controller dá pra ver em k describe pod podname | grep ControlledBy:</p>
+<p>volumes hostPath montam a pasta do pod diretamente no host, é muito usado em static pods</p>
+<p>imagePullSecrets dentro da spec do pod pra usar um registry do docker privado</p>
+<p>k delete pod --force pra não ter que ficar esperando</p>
+<p>lembra de olhar os configmaps dos pods (que são montados como volumes), as vezes uma config importante está num configmap do pod e vc não sabe</p>
+<h3>sidecar containers e init containers</h3>
+<p>sidecar containers são tipos especificos de init containers que tem restartPolicy: Always</p>
+<p>se um init container tem <strong>restartPolicy: Always</strong>, ele só morre quando o container principal morrer tambem</p>
+<p>Init Containers são usados na spec de pods pra criar um container itermediario pra fazer algum build ou setup antes do container principal, da pra dividir um volume entre os dois containers com <strong>volumeMounts</strong> pra eles terem acesso aos mesmos arquivos</p>
+<p>init containers rodam um depois do outro, não simultaneamente</p>
+<p>pra ver pq o init container falhou, usa k logs podname -c init-container-name</p>
+<h3>nodes</h3>
+<p>pods tambem podem rodar no node controlplane</p>
+<p>você pode forçar um node manualmente num pod com k edit -&gt; nodeName (manual scheduling)</p>
+<p>k get nodes -o wide para pegar os ips dos nós</p>
+<p>ssh node-ip para dar ssh num nó</p>
+<p>k top pods/nodes (precisa do metrics server rodando)</p>
+<p>kubectl drain node01 --ignore-daemonsets (adiciona taint de unschedulable pra fazer manutencao e mata todos os pods dentro)</p>
+<p>drain não funciona pra dar evict em pods sem controler, pq ele deletaria algo pra sempre</p>
+<p>kubectl uncordon node01 (deixa o node schedulable de novo)</p>
+<p>use o comando <code>ip a</code> pra ver todas as network interfaces
+a interface com (172.0.0.0/16) é a dos containeres
+(kube-controller-manager.yaml dentro dos manifests é onde você encontra o range de ips dos pods)</p>
+<p><code>ip route show default</code> mostra o gateway padrão do nó (ip do roteador)</p>
+<p>containeres tem um ip do roteador virtual que não precisa estar na mesma subnet da rede, se o nó for um container tipo minikube já sabe</p>
+<h3>deployments</h3>
+<p>deployments são controllers feitos só pra pods e replicasets</p>
+<p>depois de uma mudança, você tem que dar scale=0 ou deletar os pods manualmente  pro controller recriar</p>
+<p>k create deploy --image=x --replicas=3</p>
+<p>k scale --replicas=5 rs/new-replica-set</p>
+<p>selector labels e template labels no spec de um controller é como o controller sabe de quais pods ele é dono</p>
+<p>deployments do tipo RollingUpdate trocam pods um por um sem precisarem ser deletados</p>
+<h3>services</h3>
+<p>dns dos serviços tbm funciona se quebrado em partes (tanto service-name quanto service-name.default.svc.cluster.local) funcionam</p>
+<p>o service tipo clusterIP é virtual, expõe uma porta acessado só internamente por outros pods</p>
+<p>o service tipo nodeport expõe uma porta alta em todos nodes, a <strong>nodePort</strong>, mas ele tambem expõe uma porta interna <strong>port</strong> e leva em sua config a <strong>targetPort</strong>, do pod</p>
+<p>da pra usar pod: nameselector pra escolher quais pods o service vai servir de proxy</p>
+<h3>kube-system, static pods,  daemonsets and etcd</h3>
+<p>static pod é um pod sem controller definido por padrão em em /etc/kubernetes/manifests/ ()</p>
+<p>daemonset é um controller que roda um pod pra cada nó do cluster, e é muito comum em ferramentas de logging, monitoramento e networking</p>
+<p>kube-proxy é um daemonset que implementa os services, ele tbm lida com firewalls de services</p>
+<p>coredns roda no kube-system e é o que resolve os dns tipo .svc.cluster.local</p>
+<p>o coredns é definidos nos pods como um servidor dns mesmo, na porta 53 e tudo mais</p>
+<p>se você fizer ps aux | grep kubelet você consegue ver onde ficam os arquivos de configuração do kubelet, incluindo o --config que é o mais importante</p>
+<p>é possivel deployar mais de um scheduler no kubernetes, e as vezes pra setups de infraestrutura muito customizados, ou que sofrem trafego de criacao/destruicao de pods muito alto é o que eles fazem</p>
+<p>da pra usar o help dos binarios dos containeres que você não faz ideia do que fazem, tipo k exec -it kube-apiserver-controlplane -n kube-system -- kube-apiserver --help</p>
+<p>crictl ps -a (é tipo docker ps -a mas para os containeres que implementam o kubernetes)</p>
+<p>crictl logs container-id</p>
+<p>etcd node roda como pod mas você pode usar etcdctl no controlplane pra usar ele</p>
+<p>etcd guarda todas as resource definitions e metadata de pods rodando</p>
+<p>etc é um static pod em /etc/kubernetes/manifests/etcd.yaml, tipo o kube-apiserver</p>
+<p>pra fazer um backup do etcd:</p>
+<pre><code>etcdctl snapshot save --endpoints --cacert --cert --key  /opt/snapshot-pre-boot.db
+etcdctl snapshot restore /opt/snapshot-pre-boot.db data-dir/
+rm -rf /var/lib/etcd/ &amp;&amp;  mv data-dir /var/lib/etcd
+</code></pre>
+<p>o port do etcd 2379 é pra comunicação controlplane -&gt; node</p>
+<p>o port etcd 2380 é pra comunicação controlplane &lt;-&gt; controlplane (peer to peer)</p>
+<h3>dicas para debugging</h3>
+<p>se for application failure: olhe a config do service e do pod</p>
+<p>se for failure no controlplane: olha os pods do kube-system e o /etc/kubernetes/manifests</p>
+<p>se for failure no worker node: olha o systemctl status kubelet, a /var/lib/kubelet/config.yaml, e o /etc/kubernetes/kubelet.conf (acho que essas coisas estão no comando de instalação do kubelet ou no service)</p>
+<p>se for network failure: olha se o CNI tá instalado, olha os pods do CNI (eles ficam em outros namespaces normalmente)</p>
+<h3>pvs, pvc</h3>
+<p>persistent volumes são como definições de espaço a ser usado em disco, tipo definições de uma pasta</p>
+<p>da pra cirar um persistentvolume de tipo hostPath, que monta direto numa pasta do host</p>
+<p>volumes com tipo readwritemany podem ser montados em varios nodes, readwriteonce só em um</p>
+<p>se vc usar a config do pv retain ele fica unavailable depois de usado pra evitar que ele autodelete quando outro pod quiser usar ele</p>
+<p>persistent volume claims são &quot;escrituras/reservas&quot; de persistent volume</p>
+<p>pvc é como os pods usam o storage do pv, você referencia a pvc no spec</p>
+<p>enquanto o pvc tiver criado, os dados vão continuar lá, reservados</p>
+<p>1 pvc = 1 pv, sempre são de um pra um, nunca da pra fazer varios pvcs pra 1 pv, são monogamicos</p>
+<p>PVCs com storageclass especificada não precisam de nenhum PV pré-criado, criam automaticamente</p>
+<p><strong>storageclassname</strong> é especificado na spec do pvc</p>
+<p>kubectl describe pvc pvcname</p>
+<h2>pod management</h2>
+<h3>taints, tolerations</h3>
+<p>taints afastam pods que não tenha toleration</p>
+<p>tolerations toleram pods com taints especificas</p>
+<p>taints normalmente são um key-value pair</p>
+<p>k taint nodes node1 afasta=tudo:NoSchedule</p>
+<h3>node affinity</h3>
+<p>node affinity é uma config do pod pra preferir/requisitar nodes com certas labels</p>
+<p>k label node node01 gpu=True</p>
+<p>o node affinity é editado no spec do deployment ou do pode</p>
+<p>node affinity pode ser required ou preferred, with conditions key has value x  or key exists</p>
+<h3>priorityclasses</h3>
+<p>k get priorityclasses</p>
+<p>k create priorityclass low-priority --value=1000 --description=&quot;bla&quot; --global-default=false</p>
+<p>priorityclasses são classes que fazerm um pod ter prioridade sobre outros pods</p>
+<p><strong>priorityClassName</strong> pode ser especificado no spec de pods</p>
+<p>a priorityclass do tipo PreemptLowerPriority dá evict em outros pods, a Never não</p>
+<h3>configmaps e secrets</h3>
+<p>configmap é tipo um secret só que sem criptografia</p>
+<p>dá pra usar os valores do configmap em environment variables</p>
+<p>o único outro jeito de usar é em volumes (ai cada par key-value vira um arquivo no volume)</p>
+<p>tem muitas vezes onde secrets são do tipo TLS, onde tem arquivos .crt, .key and .ca</p>
+<p>tem secret do tipo docker-registry tambem, pra registries privados do docker</p>
+<h3>Horizontal Pod autoscaler e Vertical Pod autoscaller</h3>
+<p>HPA precisa de requests / limits especificados no pod, pq ele calcula o threshold pra criar uma nova replica baseado nesses requests</p>
+<p>VPA é um custom resource definition que vc precisa instalar, ele deleta o pod e cria de novo com mais memoria/cpu</p>
+<p>o VPA usa machine learning pra dar update em limites de CPU e memoria</p>
+<p>o VPA da erro quando tem só uma replica do que você tá autoscaling, pq o serviço ficaria indisponivel na recriação</p>
+<h2>security settings</h2>
+<h3>users and certificates</h3>
+<p>o jeito mais comum sem um provider externo de criar um user no kubernetes é criado um certificado e uma clusterrole</p>
+<p>certificado tls é composto por .crt, .key and .ca</p>
+<p>.ca pode ser compartilhado as vezes, as vezes não, pq certificados TLS conseguem fazer uma chain de pai CAzão pra filho CAzinho pra filho CAzito</p>
+<p>quando tu usa o comando do openssl x509, vem varios campos</p>
+<p>nesses campos Subject CN: dentro do .crt é o CommonName, mostra o que ele representa, tipo o username dele</p>
+<p>o campo Issuer CN mostra o pai dele, o CAzão</p>
+<p>o Subject Alternative Name: tem todos os DNSs onde o certificado é usado</p>
+<p>certificatesigningrequest é um recurso que é usado pra pedir aprovação de certificados TLS pra usuários da API</p>
+<p>k get csr</p>
+<p>k certificate approve fulano</p>
+<h3>RBAC, roles e clusterroles</h3>
+<p>a diferença de roles e clusterroles é que as clusterroles não se restringem por namespace</p>
+<p>uma rolebinding binda uma role com permissões em um ou vários subjects, mas ela não consegue usar mais de uma role ao mesmo tempo não</p>
+<p>dar acesso pra alguem é: criar role com permissão x + criar rolebinding dessa role no user</p>
+<p>nas roles, os &quot;apigroups&quot; na spec são o que fica em cima da spec de todos recursos (o api:)</p>
+<p>nas roles, resourceNames é tipo prefixo da role do IAM da aws, e.g.: quero permissão x pra todos pods com prefixo bonito-*</p>
+<p>cluster roles são pra coisas tipo permissões de usuário ou pra dar permissão pra recursos sem namespace como nodes ou storageclasses</p>
+<h3>admission controllers</h3>
+<p>admission controllers podem ter o tipo mutating ou validating,</p>
+<p>admission controllers são hookzinhos validadores de template que rodam depois que tu dá o comando de criar o recurso, mas antes dele serem efetivamente criados</p>
+<p>exemplos de admission controller validating  NamespaceExists (quando tu cria e ele da erro, valida se ja existe)</p>
+<p>exemplos de admission controlller mutating NamespaceAutoProvision (quando tu da k create namespace e ele nao da erro)</p>
+<p>tem recursos builtin pra fazer admission controllers customizados com webhooks</p>
+<h3>serviceaccounts</h3>
+<p>serviceaccounts são usados no campo serviceAccountName: dos pods pra dar direitos de kubectl pra eles</p>
+<p>k create serviceaccount saname</p>
+<p>k create token saname</p>
+<h2>networking</h2>
+<h3>networkpolicies</h3>
+<p>é o firewall do kubernetes basicamente, tem ingress egress allow deny</p>
+<p>o deny é meio que por padrao, se vc criar uma netpol e não botar nenhuma regra é tipo um deny all</p>
+<p>k get netpol</p>
+<p>da pra usar pod: nameselector na network policy e filtrar por pods</p>
+<p>essa porra é mto complexa então usa essas receitas aqui https://github.com/ahmetb/kubernetes-network-policy-recipes</p>
+<h3>cni</h3>
+<p>container network interface é quem decide como os ips entre os pods vão funcionar</p>
+<p>eles são como se fossem plugins e você escolhe qual vai usar</p>
+<p>flannel nao tem suporte pra networkpolicy</p>
+<p>calico tem suporte pra networkpolicy</p>
+<p>plugins cni são instalados em /etc/cni/net.d/</p>
+<p>aliás, paths com unix:// paths são sockets unix (que são diferentes de sockets de rede)</p>
+<h3>ingress e gateway</h3>
+<p>um ingress no k8s é tipo um nginx, ele faz port forwarding usando http e regras de dns</p>
+<p>vc tem que instalar um ingress especifico pra usar, no meu caso foi o nginx-ingress</p>
+<p>o ingress associa um subdomínio tal com um service x e manda toda requisição q vc faz no subdominio pro service, você até associa um service default em caso de 404 no deployment do ingress</p>
+<p>no ingress resourceannotation no metadata costuma importar, pelo menos no nginx-ingress entao toma cuidado</p>
+<p>gateway é tipo um ingress só que tunado e muito mais complexo</p>
+<p>no gateway as gateway routes definem quais namespaces podem usar o gateway,</p>
+<p>a gatewayclass define um tipo de gateway, e tem o  gateway que é a implementacao do gateway per se</p>
+<p>no gateway tem o httproute que é um resource dedicado só pra uma rota subdominio -&gt; service</p>
+<h2>cluster</h2>
+<h3>cluster installation</h3>
+<p>add repo to apt repositories</p>
+<p><code>apt install kubeadm='1.33.0-*' kubelet='1.33.0-*' kubectl='1.33.0-*'</code></p>
+<p>no controlplane você dá kubeadm init</p>
+<p>no worker você dá kubeadm join</p>
+<p>depois você instala uma CNI, tipo o flannel</p>
+<h3>upgrade de cluster</h3>
+<p>em cada upgrade de 1.32 -&gt; 1.33 você tem que mudar o repositorio do APT, pra fazer upgrade do kubeadm kubectl e kubelet</p>
+<p>em cada node:</p>
+<pre><code>apt install kubeadm='1.33.0-*' kubelet='1.33.0-*' kubectl='1.33.0-*'
+kubeadm upgrade plan 
+kubeadm upgrade apply v1.33.0
+kubeadm upgrade node
+
+systemctl daemon-reload
+systemctl restart kubelet
+</code></pre>
+<h3>kubeconfig</h3>
+<p>k config use-context research</p>
+<p>a environment variable  KUBECONFIG pode ser usada pra especificar o diretorio da kubeconfig tbm</p>
+<p>k get pods --as my-context pra usar outro contexto programaticamente</p>
+<h2>plugins and exstensions</h2>
+<h3>custom resource definitions</h3>
+<p>custom resource definitions sao bem faceis de entender</p>
+<p>vc define um plural e um grupo (que é  o que fica na api version la em cima)</p>
+<h3>helm</h3>
+<p>comandos de repos</p>
+<p>helm search hub</p>
+<p>helm repo add</p>
+<p>helm install releasename repo/chart</p>
+<p>helm upgrade releasename repo/chart --version 2.0.0</p>
+<p>helm get manifest releasename</p>
+<p>helm rollback releasename</p>
+<h3>kustomize:</h3>
+<p>touch ./kustomization.yaml &amp;&amp; k apply -k .</p>
+<p>o nome é kustomize pq vc pode pegar yamls prontos e dar override em valores deles num lugar central com mta facilidade, usando vários kustomize.yaml, um em cada folder</p>
+<p>kustomize tem configs como dar overwrite em tudo com uma commonLabel, commonAnnotation, commonNamespace, e prefixos de nomes em comum tambem</p>
+<p>no kustomize você exclui/inclui recursos separando eles em diretorios e referenciando eles no kustomize.yaml</p>
+<p>kustomize tem os tipos de patch. change patch, $patch: delete e JSON 6902 patch</p>
+<p>change patch exemplo: images: name: newName: pra trocar o nome da img, newTag pra trocar a tag</p>
+<p>$patch: delete consegue deletar containeres de um pod</p>
+<p>patch JSON 6902 permite trocar qualquer config de qualquer recurso</p>
+<p>k patch é um comando default do kubernetes que edita recursos com um json</p>
+<p>kustomize tem o conceito de bases e overlays</p>
+<p>bases você importa</p>
+<p>overlays são como dev/prod/staging, e tem patches e components</p>
+
+</div>
+<div class="dots" style="margin-top:40px"></div>
+<p class="end" style="margin-top:18px"><a href="/essays">← All essays</a><span class="soft">github@mtonio.com</span></p>
+</article></main>
+<footer><div class="dots"></div><p class="mono">mtonio.com</p></footer>
+</div>
+</div>
+<script src="/theme.js"></script>
+</body>
+</html>

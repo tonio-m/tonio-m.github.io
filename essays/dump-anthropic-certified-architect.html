@@ -1,0 +1,345 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>❋ dump anthropic certified architect - tonio</title>
+<script>try{if(localStorage.getItem('theme')==='lt')document.documentElement.className='lt'}catch(e){}</script>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<div class="page">
+<span class="mk" aria-hidden="true" style="--glyph:url(/glyphs/deity-smoke.svg);right:-160px;top:150px;width:580px;height:640px"></span>
+<div class="wrap">
+<header><a class="home" href="/">tonio</a><nav aria-label="Site"><a class="tab on" href="/essays"><i></i>ESSAYS</a><a class="tab" href="/projects"><i></i>PROJECTS</a><a class="tab" href="/about"><i></i>ABOUT</a><a class="tab" href="https://docs.google.com/document/d/e/2PACX-1vT_SwY7YOLwgO5fN6P6FAJj2lhnoE2tpRY0Z_sCT3lMH1pGZ__X4Q5CkOiGWLECo-5BqHWT9CSjbN-W/pub" target="_blank" rel="noopener"><i></i>CV ↗</a><button class="sw" type="button" aria-label="Switch to light mode"><b></b></button></nav></header>
+<div class="dots" style="margin-top:14px"></div>
+<main><article>
+<p class="meta mono"><a href="/essays">← Essays</a> &#160; <span style="color:var(--id)">E-006</span> · Jun 2026 · 5 min · <span class="c-study">[study notes]</span></p>
+<h1>❋ dump anthropic certified architect</h1>
+
+
+<div class="prose">
+<h2>Introduction to agent skills</h2>
+<ul>
+<li>skills
+<ul>
+<li>enterprise, personal, project, plugin</li>
+<li>md frontmatter: name, description, model, allowed-tools</li>
+<li>folder with a SKILL.md </li>
+<li>can reference assets in same folder</li>
+<li>keep under 500 lines</li>
+</ul>
+</li>
+<li>hooks
+<ul>
+<li>in hooks/*.md</li>
+</ul>
+</li>
+<li>Claude.md</li>
+<li>subagents
+<ul>
+<li>in agents/*.md</li>
+</ul>
+</li>
+<li>MCP</li>
+</ul>
+<hr />
+<h2>Building with the Claude API</h2>
+<ul>
+<li>
+<p>Claude API</p>
+<ul>
+<li>chat.messages.create()</li>
+<li>with chat.messages.stream()</li>
+</ul>
+</li>
+<li>
+<p>structured data</p>
+<ul>
+<li>prefilled message + stop sequences</li>
+</ul>
+</li>
+<li>
+<p>prompt evaluation</p>
+<ul>
+<li>eval dataset + run through grader + calculate average grade</li>
+<li>eval dataset
+<ul>
+<li>task, format, solution criteria</li>
+</ul>
+</li>
+<li>grader:
+<ul>
+<li>model with system prompt with XML tags <task></task> <solution></solution></li>
+<li>also outputs strengths, weaknesses, reasoning</li>
+</ul>
+</li>
+</ul>
+</li>
+<li>
+<p>prompt engineering</p>
+<ul>
+<li>clear and direct
+<ul>
+<li>first line of prompt is most important</li>
+<li>clear (simple language, explicit)</li>
+<li>direct (instructive, action verbs)</li>
+</ul>
+</li>
+<li>specific
+<ul>
+<li>guidelines: section with bullet points</li>
+<li>follow these steps: with sequential steps (complex problems only)</li>
+</ul>
+</li>
+<li>xml to separate sections, like multi-page strings formated into the system prompt</li>
+<li>multi-shot prompting:
+<ul>
+<li>just providing examples in the system prompt</li>
+<li>here are some examples:
+&lt;sample_input&gt;a&lt;/sample_input&gt;
+&lt;ideal_output&gt;b&lt;/ideal_output&gt;
+be careful of x:
+&lt;sample_input&gt;x&lt;/sample_input&gt;
+&lt;ideal_output&gt;y&lt;/ideal_output&gt;</li>
+<li>use highly graded examples of your eval in the multi-shot</li>
+</ul>
+</li>
+</ul>
+</li>
+<li>
+<p>tools</p>
+<ul>
+<li>tool function + JSONschema of params</li>
+<li>anthropic.messages.create(tools=[])</li>
+<li>TextBlock, ToolUseBlock, ToolResultBlock (could have many tooluse/toolresult)</li>
+<li>ToolUseBlock comes from the agent</li>
+<li>ToolResultBlock comes from the user (python function is run on client)</li>
+<li>while true loop with 'stop_reason' handling</li>
+<li>parse tool name from ToolUseBlock in response</li>
+<li>tool use in streaming:
+<ul>
+<li>&quot;type&quot;: &quot;input_json&quot; in the ContentBlockDelta blocks</li>
+<li>fine_grain=True: disable tool json validation, needs to check on client</li>
+</ul>
+</li>
+<li>builtin tools:
+<ul>
+<li>text editor (only schema builtin)</li>
+<li>web search, allowed_domains</li>
+</ul>
+</li>
+</ul>
+</li>
+<li>
+<p>rag</p>
+<ul>
+<li>take large doc -&gt; chunk it -&gt; make relevance search mechanism to add to prompt</li>
+<li>chunking is the most complex part
+<ul>
+<li>by size (chunks of fixed size, w or w/o overlap),
+by structure (md headers),
+by semantics (NLP models)</li>
+</ul>
+</li>
+<li>relevance search: cosine distance of the user query with all vectors of db</li>
+<li>multi-index RAG:
+<ul>
+<li>multiple search mechanisms</li>
+<li>combine cosine distance with BM25 word match
+<ul>
+<li>good if you have IDs or specific strings in corpus</li>
+</ul>
+</li>
+<li>2 results weighted by RRF (Reciprocal Rank Fusion), its a weighted avg</li>
+</ul>
+</li>
+</ul>
+</li>
+<li>
+<p>Claude</p>
+<ul>
+<li>extended thinking - enable when evals are not working
+<ul>
+<li>thinking_budget=x  (max_tokens needs to be bigger)</li>
+</ul>
+</li>
+<li>images
+<ul>
+<li>max 100, max 5MB img size</li>
+<li>prompting can improve a lot. clear and direct, guidelines, etc</li>
+<li>multi-shot with other images as example</li>
+</ul>
+</li>
+<li>pdf
+<ul>
+<li>can look at images inside pdf</li>
+<li>&quot;citations&quot;: { &quot;enabled&quot;: True }
+<ul>
+<li>get citationblock</li>
+<li>can also be used on plaintext, not only pdf</li>
+</ul>
+</li>
+</ul>
+</li>
+<li>caching
+<ul>
+<li>cheaper, faster, 1 hour TTL,</li>
+<li>cache_control: type: ephemeral</li>
+<li>set in textblock as a breakpoint at least at every 1024 tokens</li>
+<li>put on tool schemas and system prompts
+<ul>
+<li>tools[-1][&quot;cache_control&quot;] = &quot;ephemeral&quot;</li>
+</ul>
+</li>
+<li>cache_creation_input_tokens and cache_read_input_tokens at result block</li>
+</ul>
+</li>
+<li>files API
+<ul>
+<li>upload file ahead of time</li>
+<li>then refer with source: type: file, file_id: on future image block</li>
+</ul>
+</li>
+<li>code execution tool
+<ul>
+<li>managed by anthropic</li>
+<li>docker containers have no network access</li>
+<li>can use pre-uploaded files from files API with ContainerUploadBlock</li>
+<li>flow:
+<ul>
+<li>file upload with files API</li>
+<li>messages.create
+<ul>
+<li>user message asking for text</li>
+<li>container upload: file upload id</li>
+<li>code execution tool schema</li>
+</ul>
+</li>
+<li>result: text + code_execution_output with file id</li>
+</ul>
+</li>
+</ul>
+</li>
+<li>agents vs workflows
+<ul>
+<li>workflow patterns: evaluator optimizer, parallelizator, chaining, routing</li>
+<li>agents: tools must be generic, should have environment inspection tools</li>
+</ul>
+</li>
+</ul>
+</li>
+</ul>
+<hr />
+<h2>Introduction to MCP</h2>
+<ul>
+<li>MCP
+<ul>
+<li>can communicate over stdio, http, websocket</li>
+<li>implements a set of tools for Claude to use</li>
+<li>mcp server
+<ul>
+<li>just a class with each function as tools</li>
+<li>mcp inspector with <code>mcp dev</code></li>
+</ul>
+</li>
+<li>mcp client
+-part of the lib (mcp.client.stdio.stdio_client, mc.ClientSession)
+<ul>
+<li>very convoluted.</li>
+<li>Usually wrapped in own class that does:
+<ul>
+<li>session.list_tools(), session.call_tool(), does cleanup</li>
+</ul>
+</li>
+</ul>
+</li>
+<li>resources
+<ul>
+<li>tools are called by Claude, resources are called by you (app)</li>
+<li>they have uri, like docs://docs/{doc_id} or docs://docs/</li>
+<li>could be remote files, strings, or whatever app needs</li>
+<li>canon example: @remote_file.md</li>
+<li>return json, string, list</li>
+</ul>
+</li>
+<li>prompts
+<ul>
+<li>like skills, but defined on the server</li>
+<li>can accept arguments, like &quot;review pr {num}, be adhd friendly&quot;</li>
+<li>canon example: /slash-command</li>
+<li>returns <code>messages</code> json (like msg history)</li>
+</ul>
+</li>
+</ul>
+</li>
+</ul>
+<hr />
+<h2>Claude Code in Action</h2>
+<ul>
+<li>Claude code
+<ul>
+<li>claude.md
+<ul>
+<li>/init generates the file</li>
+<li>/memory comment -&gt; updates claude.md</li>
+<li>repo: claude.md, user: claude.local.md, global: ~/.claude/claude.md</li>
+</ul>
+</li>
+<li>basics
+<ul>
+<li>@ to reference files in chat</li>
+<li>alt+enter for newlines</li>
+</ul>
+</li>
+<li>thinking and planning
+<ul>
+<li>plan mode = shift + tab</li>
+<li>thinking level = /effort</li>
+<li>plan = breadth, thinking = depth</li>
+</ul>
+</li>
+<li>/compact between tasks that have overlap</li>
+<li>.Claude/commands/*.md to define slash commands</li>
+<li>claude mcp add &quot;name&quot; &quot;command&quot;</li>
+<li>/install-github-app -&gt; setup github actions
+<ul>
+<li>uses api key, has mcp support,</li>
+<li>can be referenced on yaml</li>
+<li>can mention @claude on PRs, like devin</li>
+</ul>
+</li>
+<li>hooks:
+<ul>
+<li>defined inside .claude/settings.json or settings.local.json</li>
+<li>prevent .env read
+<ul>
+<li>PreToolUse (or PostToolUse)</li>
+<li>runs script that parses tool use JSON</li>
+</ul>
+</li>
+<li>run linter/typechecker after file edit</li>
+<li>run unit tests after plan implementation</li>
+<li>could spawn another claude from command line but very manual</li>
+<li>claude code SDK: claude -p on cli, import on python or on js</li>
+</ul>
+</li>
+</ul>
+</li>
+</ul>
+
+</div>
+<div class="dots" style="margin-top:40px"></div>
+<p class="end" style="margin-top:18px"><a href="/essays">← All essays</a><span class="soft">github@mtonio.com</span></p>
+</article></main>
+<footer><div class="dots"></div><p class="mono">mtonio.com</p></footer>
+</div>
+</div>
+<script src="/theme.js"></script>
+</body>
+</html>
