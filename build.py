@@ -31,11 +31,10 @@ CONFIDENCE = {"study notes": "c-study", "certain": "c-certain", "fairly confiden
 FIGURES = {
     "home": ("descending-god", "right:-40px;top:40px;width:560px;height:1400px"),
     "essays": ("serpent", "right:-20px;top:110px;width:420px;height:1000px"),
-    "projects": ("god-spear", "right:-20px;top:100px;width:400px;height:800px"),
     "about": ("figure-pair", "right:-140px;top:90px;width:640px;height:820px"),
     "essay": ("deity-smoke", "right:-160px;top:150px;width:580px;height:640px"),
 }
-TABS = [("essays", "/essays", "ESSAYS"), ("projects", "/projects", "PROJECTS"), ("about", "/about", "ABOUT")]
+TABS = [("essays", "/essays", "ESSAYS"), ("about", "/about", "ABOUT")]
 
 md = MarkdownIt("commonmark", {"typographer": False}).enable("table")
 
@@ -164,7 +163,6 @@ def main() -> None:
     essays = load_essays()
     (ROOT / "essays").mkdir(exist_ok=True)
     out = {"index.html": home(essays), "essays.html": essays_index(essays),
-           "projects.html": static_page("projects", "Projects - tonio"),
            "about.html": static_page("about", "About - tonio")}
     out |= {f'essays/{e["slug"]}.html': essay_page(e) for e in essays}
     for name, text in out.items():
