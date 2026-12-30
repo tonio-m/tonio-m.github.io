@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Map - tonio</title>
+<script>try{if(localStorage.getItem('theme')==='lt')document.documentElement.className='lt'}catch(e){}</script>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body class="map-body">
+<canvas id="map" aria-label="Map of the site: click a place to walk there, drag to pan, scroll or pinch to zoom"></canvas>
+<a class="home map-home" href="/">tonio</a>
+<div class="map-zoom"><button type="button" class="adm-btn" id="zoom-in" aria-label="Zoom in">+</button><button type="button" class="adm-btn" id="zoom-out" aria-label="Zoom out">−</button></div>
+<details class="map-list"><summary class="tab"><i></i>PLACES</summary><ul><li><button type="button" class="adm-btn" data-place="0">Home</button></li><li><button type="button" class="adm-btn" data-place="1">Essays</button></li><li><button type="button" class="adm-btn" data-place="2">About</button></li><li><button type="button" class="adm-btn" data-place="3">🏠 comprar imóveis</button></li><li><button type="button" class="adm-btn" data-place="4">🥣 cumbuquismo</button></li><li><button type="button" class="adm-btn" data-place="5">❋ dump anthropic certified architect</button></li><li><button type="button" class="adm-btn" data-place="6">🐳 dump kubernetes cka</button></li><li><button type="button" class="adm-btn" data-place="7">my grandma&#x27;s 90&#x27;s cookbook</button></li><li><button type="button" class="adm-btn" data-place="8">our interpretation of effort</button></li></ul></details>
+<div class="map-card" id="map-card" role="status" hidden><p class="mc-meta mono"></p><p class="mc-title"></p><a class="tab on" href="/">OPEN →</a></div>
+<script type="application/json" id="map-data">{"world": 2400, "seed": 7359, "cities": [{"name": "TONIO", "x": 1200.0, "y": 1200.0}, {"name": "IMOVEL", "x": 1460, "y": 750}, {"name": "CLAUDE", "x": 1349, "y": 1874}, {"name": "COOKBOOK", "x": 774, "y": 902}, {"name": "DOING", "x": 1884, "y": 1110}], "places": [{"id": "", "title": "Home", "href": "/", "city": "TONIO", "x": 1200, "y": 1110}, {"id": "", "title": "Essays", "href": "/essays", "city": "TONIO", "x": 1278, "y": 1245}, {"id": "", "title": "About", "href": "/about", "city": "TONIO", "x": 1122, "y": 1245}, {"id": "E-003", "title": "🏠 comprar imóveis", "href": "/essays/comprar-imoveis", "conf": "fairly confident", "city": "IMOVEL", "x": 1495, "y": 689}, {"id": "E-002", "title": "🥣 cumbuquismo", "href": "/essays/cumbuquismo", "conf": "half joking", "city": "IMOVEL", "x": 1425, "y": 810}, {"id": "E-006", "title": "❋ dump anthropic certified architect", "href": "/essays/dump-anthropic-certified-architect", "conf": "study notes", "city": "CLAUDE", "x": 1364, "y": 1942}, {"id": "E-005", "title": "🐳 dump kubernetes cka", "href": "/essays/dump-kubernetes-cka", "conf": "study notes", "city": "CLAUDE", "x": 1334, "y": 1805}, {"id": "E-004", "title": "my grandma's 90's cookbook", "href": "/essays/my-grandmas-90s-cookbook", "conf": "certain", "city": "COOKBOOK", "x": 774, "y": 902}, {"id": "E-001", "title": "our interpretation of effort", "href": "/essays/our-interpretation-of-effort", "conf": "outdated", "city": "DOING", "x": 1884, "y": 1110}]}</script>
+<script src="/map.js"></script>
+</body>
+</html>
