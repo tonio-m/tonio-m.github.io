@@ -11,6 +11,7 @@ Everything written by hand is Markdown under src/:
                         (title, date, confidence, lang, optional subtitle and disclaimer)
   src/pages/home.md     the intro line on the home page (also the link preview description)
   src/pages/about.md    the about page text
+  src/confidence.json   the confidence levels an essay can have, and their colours
 admin/server.py edits these same files and calls build() after each change.
 """
 import datetime
@@ -32,8 +33,9 @@ CV = "https://docs.google.com/document/d/e/2PACX-1vT_SwY7YOLwgO5fN6P6FAJj2lhnoE2
 SOCIAL = ('<a href="https://github.com/tonio-m">GitHub</a> &nbsp;/&nbsp; '
           '<a href="https://twitter.com/0toinpu0">X</a> &nbsp;/&nbsp; '
           '<a href="https://www.linkedin.com/in/vieira-marco/">LinkedIn</a>')
-CONFIDENCE = {"study notes": "c-study", "certain": "c-certain", "fairly confident": "c-fair",
-              "half joking": "c-joke", "outdated": "c-old"}
+LEVELS = SRC / "confidence.json"  # confidence levels: {name: colour}
+COLOURS = {"blue": "c-study", "green": "c-certain", "yellow": "c-fair", "grey": "c-joke", "brown": "c-old",
+           "pink": "c-pink", "purple": "c-purple"}
 LANGS = ("en", "pt")
 # Link preview image: Dresden Codex pp. 60 + 47, SLUB Dresden scans (public domain), colour-graded
 OG_IMAGE = ("/og.jpg", "Dresden Codex pages 60 and 47: three figures on a red ground beside glyph columns "
@@ -111,6 +113,14 @@ def page(title: str, active: str, figure: str, body: str, path: str, desc: str, 
 """
 
 
+def load_levels() -> dict[str, str]:
+    return json.loads(LEVELS.read_text())
+
+
+def level_class(name: str) -> str:
+    return COLOURS[load_levels()[name]]
+
+
 def parse_essay(text: str, slug: str) -> dict:
     """Split an essay file into its front matter fields and Markdown body. Raises ValueError if malformed."""
     try:
@@ -122,8 +132,9 @@ def parse_essay(text: str, slug: str) -> dict:
                          "confidence and lang, then ---") from e
     if not meta.get("title"):
         raise ValueError("front matter is missing a title")
-    if meta.get("confidence") not in CONFIDENCE:
-        raise ValueError(f"confidence must be one of: {', '.join(CONFIDENCE)}")
+    levels = load_levels()
+    if meta.get("confidence") not in levels:
+        raise ValueError(f"confidence must be one of: {', '.join(levels)}")
     if meta.get("lang", "en") not in LANGS:
         raise ValueError(f"lang must be one of: {', '.join(LANGS)}")
     meta["slug"], meta["body"] = slug, body
@@ -142,7 +153,7 @@ def essay_row(e: dict) -> str:
     return (f'<a class="row" href="/essays/{e["slug"]}">'
             f'<span class="rid mono">{e["id"]}</span>'
             f'<span class="title">{html.escape(e["title"])}</span>'
-            f'<span class="tag mono {CONFIDENCE[e["confidence"]]}">[{e["confidence"]}]</span></a>')
+            f'<span class="tag mono {level_class(e["confidence"])}">[{html.escape(e["confidence"])}]</span></a>')
 
 
 def render_markdown(text: str) -> str:
@@ -190,7 +201,7 @@ def essay_page(e: dict) -> str:
     disc = (f'<p class="disclaimer"><span class="mono">disclaimer:</span> {html.escape(e["disclaimer"])}</p>'
             if "disclaimer" in e else "")
     body = f"""<main><article data-doc="essays/{e["slug"]}">
-<p class="meta mono"><a href="/essays">← Essays</a> &#160; <span style="color:var(--id)">{e["id"]}</span> · {e["date"]:%b %Y} · {minutes} min · <span class="{CONFIDENCE[e["confidence"]]}">[{e["confidence"]}]</span></p>
+<p class="meta mono"><a href="/essays">← Essays</a> &#160; <span style="color:var(--id)">{e["id"]}</span> · {e["date"]:%b %Y} · {minutes} min · <span class="{level_class(e["confidence"])}">[{html.escape(e["confidence"])}]</span></p>
 <h1>{html.escape(e["title"])}</h1>
 {sub}
 {disc}

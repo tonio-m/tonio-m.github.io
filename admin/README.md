@@ -2,7 +2,7 @@
 
 Paste the admin token anywhere on mtonio.com (outside a text field) and an admin bar appears:
 edit Home, About or any essay (raw Markdown or preview), create and delete essays, paste or drop
-images into the editor. Lock forgets the token in that browser.
+images into the editor, and add or remove confidence levels (kept in `src/confidence.json`). Lock forgets the token in that browser.
 
 Publishing writes `src/**/*.md` (and `essays/img/`) in `/var/www/mtonio.com` and rebuilds the
 HTML there, so changes are live at once. It never commits: run `git status` there and commit by hand.

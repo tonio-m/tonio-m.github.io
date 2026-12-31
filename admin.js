@@ -4,7 +4,6 @@
 (function () {
   var MDIT = 'https://cdn.jsdelivr.net/npm/markdown-it@14.1.0/dist/markdown-it.min.js';
   var MDIT_SRI = 'sha384-wLhprpjsmjc/XYIcF+LpMxd8yS1gss6jhevOp6F6zhiIoFK6AmHtm4bGKtehTani';
-  var CONFIDENCE = ['study notes', 'certain', 'fairly confident', 'half joking', 'outdated'];
   var token, md, dirty = false;
   try { token = localStorage.getItem('admin'); } catch (e) {}
   if (!token) return;
@@ -119,10 +118,54 @@
     return el('div', { class: 'adm-row' }, kids);
   }
 
+  function loadLevels() { return api('GET', 'levels').then(function (r) { return r.json(); }); }
+  function names(j) { return j.levels.map(function (l) { return l.name; }); }
+
+  // The essay's level as a dropdown. It edits the `confidence:` line, so RAW always shows what is saved.
+  function levelPicker(area, levels) {
+    var LINE = /^confidence: *(.*)$/m, s = select(names(levels), (area.value.match(LINE) || [])[1]);
+    s.id = 'adm-level';
+    s.addEventListener('change', function () {
+      area.value = area.value.replace(LINE, function () { return 'confidence: ' + s.value; });
+      dirty = true;
+    });
+    area.addEventListener('input', function () { var m = area.value.match(LINE); if (m) s.value = m[1]; });
+    return el('div', { class: 'adm-row' }, [el('label', { for: 'adm-level', text: 'Confidence' }), s]);
+  }
+
+  function openLevels() {
+    var main = document.querySelector('main');
+    if (!main || document.querySelector('.adm-form, .adm-ed')) return;
+    var form = el('form', { class: 'adm-form' }), msg = el('p', { class: 'adm-msg', role: 'status' });
+    function fail(e) { msg.className = 'adm-msg err'; msg.textContent = e.message; }
+    function draw(j) {
+      form.textContent = '';
+      j.levels.forEach(function (l) {
+        var kids = [el('span', { class: 'mono ' + l['class'], text: '[' + l.name + ']' }),
+          el('span', { class: 'soft', text: l.used ? l.used + (l.used > 1 ? ' essays' : ' essay') : 'not used' })];
+        if (!l.used) {
+          var x = button('REMOVE', function () { api('POST', 'level-delete', { name: l.name }).then(loadLevels).then(draw).catch(fail); }, 'danger');
+          x.setAttribute('aria-label', 'Remove ' + l.name); kids.push(x);
+        }
+        form.appendChild(el('div', { class: 'adm-level' }, kids));
+      });
+      var name = el('input', { type: 'text', required: 'required', maxlength: '24' }), colour = select(j.colours, j.colours[0]);
+      field('New level', name).concat(field('Colour', colour)).forEach(function (n) { form.appendChild(n); });
+      form.appendChild(el('div', { class: 'adm-row' }, [el('button', { type: 'submit', class: 'adm-btn go', text: 'ADD' }), button('DONE', function () { location.reload(); }), msg]));
+      form.onsubmit = function (e) {
+        e.preventDefault();
+        api('POST', 'level', { name: name.value, colour: colour.value }).then(loadLevels)
+          .then(function (n) { draw(n); msg.className = 'adm-msg'; msg.textContent = 'Added.'; }).catch(fail);
+      };
+    }
+    loadLevels().then(function (j) { draw(j); main.hidden = true; main.parentNode.insertBefore(form, main); })
+      .catch(function (e) { alertBar('Could not load the levels: ' + e.message); });
+  }
+
   function openEditor(target) {
     var doc = target.getAttribute('data-doc');
     if (document.querySelector('.adm-ed')) return;
-    Promise.all([api('GET', 'doc?path=' + encodeURIComponent(doc)).then(function (r) { return r.text(); }), loadMarkdown()])
+    Promise.all([api('GET', 'doc?path=' + encodeURIComponent(doc)).then(function (r) { return r.text(); }), loadMarkdown(), loadLevels()])
       .then(function (res) {
         var area = el('textarea', { id: 'adm-text', spellcheck: 'true', 'aria-label': 'Markdown source of ' + doc });
         area.value = res[0];
@@ -132,6 +175,7 @@
         area.addEventListener('paste', function (e) { if (e.clipboardData.files.length) { e.preventDefault(); uploadImages(e.clipboardData.files, area, msg); } });
         area.addEventListener('drop', function (e) { if (e.dataTransfer.files.length) { e.preventDefault(); uploadImages(e.dataTransfer.files, area, msg); } });
         var ed = el('div', { class: 'adm-ed' });
+        if (doc.indexOf('essays/') === 0) ed.appendChild(levelPicker(area, res[2]));
         [editorTabs(area, preview, doc), area, preview, msg].forEach(function (n) { ed.appendChild(n); });
         ed.appendChild(editorActions(doc, area, msg, target, ed));
         target.hidden = true;
@@ -142,7 +186,7 @@
   }
 
   function field(label, input) {
-    input.id = 'adm-' + label.toLowerCase();
+    input.id = 'adm-' + label.toLowerCase().replace(/ /g, '-');
     return [el('label', { for: input.id, text: label }), input];
   }
 
@@ -155,9 +199,14 @@
   function openNewEssay() {
     var main = document.querySelector('main');
     if (!main || document.querySelector('.adm-form')) return;
+    loadLevels().then(function (j) { newEssayForm(main, names(j)); }).catch(function (e) { alertBar('Could not load the levels: ' + e.message); });
+  }
+
+  function newEssayForm(main, levels) {
+    if (document.querySelector('.adm-form')) return;
     var title = el('input', { type: 'text', required: 'required', maxlength: '120' });
     var date = el('input', { type: 'date', value: new Date().toISOString().slice(0, 10) });
-    var conf = select(CONFIDENCE, 'fairly confident');
+    var conf = select(levels, 'fairly confident');
     var lang = select(['en', 'pt'], 'en');
     var msg = el('p', { class: 'adm-msg', role: 'status' });
     var form = el('form', { class: 'adm-form' });
@@ -185,7 +234,7 @@
     note = el('span', { class: 'who mono', text: 'admin', role: 'status' });
     var kids = [note];
     if (target) kids.push(button('EDIT', function () { openEditor(target); }));
-    kids.push(button('NEW ESSAY', openNewEssay), button('LOCK', lock));
+    kids.push(button('NEW ESSAY', openNewEssay), button('LEVELS', openLevels), button('LOCK', lock));
     bar = el('div', { class: 'adm-bar', role: 'toolbar', 'aria-label': 'Admin' }, kids);
     document.body.appendChild(bar);
     if (target && location.hash === '#edit') { history.replaceState(null, '', location.pathname); openEditor(target); }

@@ -1,5 +1,5 @@
-:root{--pan:#36362E;--bg:#272822;--ink:#DAD4BB;--soft:#A39E8A;--line:#4A4A40;--fig:#303129;--id:#E6DB74;--hot:#8C7A5B;--b:#66D9EF;--g:#A6E22E;--opp:#CDC8B0;color-scheme:dark}
-:root.lt{--pan:#DAD4BB;--bg:#CDC8B0;--ink:#4E4B42;--soft:#625E51;--line:#A9A38C;--fig:#C2BCA3;--id:#6B5E10;--hot:#4F3F28;--b:#2A7486;--g:#4E6A0E;--opp:#272822;color-scheme:light}
+:root{--pan:#36362E;--bg:#272822;--ink:#DAD4BB;--soft:#A39E8A;--line:#4A4A40;--fig:#303129;--id:#E6DB74;--hot:#8C7A5B;--b:#66D9EF;--g:#A6E22E;--k:#FF6A9E;--v:#B794FF;--opp:#CDC8B0;color-scheme:dark}
+:root.lt{--pan:#DAD4BB;--bg:#CDC8B0;--ink:#4E4B42;--soft:#625E51;--line:#A9A38C;--fig:#C2BCA3;--id:#6B5E10;--hot:#4F3F28;--b:#2A7486;--g:#4E6A0E;--k:#9C2455;--v:#5F3FA8;--opp:#272822;color-scheme:light}
 *{box-sizing:border-box}
 html{background:var(--bg)}
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.7 'Zen Kaku Gothic New',system-ui,sans-serif}
@@ -47,7 +47,7 @@ h1{margin:0;font-weight:400;font-size:40px;line-height:1.1;letter-spacing:.04em}
 .tag{font-size:13px}
 .title{font-size:18px}
 .year{margin:26px 0 4px;font-family:'JetBrains Mono',ui-monospace,monospace;font-weight:400;font-size:13px;color:var(--soft)}
-.c-study{color:var(--b)}.c-certain{color:var(--g)}.c-fair{color:var(--id)}.c-joke{color:var(--soft)}.c-old{color:var(--hot)}
+.c-study{color:var(--b)}.c-certain{color:var(--g)}.c-fair{color:var(--id)}.c-joke{color:var(--soft)}.c-old{color:var(--hot)}.c-pink{color:var(--k)}.c-purple{color:var(--v)}
 @media (max-width:640px){.row{grid-template-columns:64px minmax(0,1fr)}.tag{grid-column:2}}
 
 /* home: recent essays */
@@ -115,3 +115,7 @@ article h1{margin-top:14px;font-size:42px;letter-spacing:.02em}
 .adm-form label{font-size:13px;color:var(--soft)}
 .adm-form input,.adm-form select{min-height:38px;padding:0 10px;border:1px solid var(--line);background:var(--pan);color:var(--ink);font:15px 'Zen Kaku Gothic New',sans-serif}
 .adm-form .adm-row{grid-column:1/-1}
+.adm-ed select{min-height:36px;padding:0 8px;border:1px solid var(--line);background:var(--pan);color:var(--ink);font:14px 'Zen Kaku Gothic New',sans-serif}
+.adm-ed label{font-size:13px;color:var(--soft)}
+.adm-level{grid-column:1/-1;display:flex;gap:12px;align-items:center;min-height:36px;border-bottom:1px solid var(--line)}
+.adm-level .soft{margin-left:auto;font-size:13px}

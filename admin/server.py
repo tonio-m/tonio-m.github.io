@@ -27,6 +27,7 @@ import build  # noqa: E402
 log = logging.getLogger("mtonio-admin")
 TOKEN = os.environ["ADMIN_TOKEN"]
 DOC = re.compile(r"^(essays/[a-z0-9-]{1,80}|pages/(home|about))$")
+LEVEL = re.compile(r"^\w[\w '?!&%+./-]{0,23}$")
 IMAGE_TYPES = {"image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "image/gif": "gif"}
 MAX_TEXT = 1_000_000
 MAX_IMAGE = 12_000_000
@@ -113,6 +114,41 @@ def delete_essay(doc: str) -> None:
     log.info("deleted %s", doc)
 
 
+def levels() -> dict:
+    used = [e["confidence"] for e in build.load_essays()]
+    return {"colours": list(build.COLOURS),
+            "levels": [{"name": n, "colour": c, "class": build.COLOURS[c], "used": used.count(n)}
+                       for n, c in build.load_levels().items()]}
+
+
+def write_levels(data: dict) -> None:
+    write_and_build(build.LEVELS, json.dumps(data, ensure_ascii=False, indent=2) + "\n")
+
+
+def add_level(data: dict) -> None:
+    name, colour, old = " ".join(str(data.get("name", "")).split()), data.get("colour"), build.load_levels()
+    if not LEVEL.match(name):
+        raise BadRequest("a level is 1 to 24 letters, numbers, spaces or simple punctuation")
+    if name.lower() in (n.lower() for n in old):
+        raise BadRequest("that level already exists")
+    if colour not in build.COLOURS:
+        raise BadRequest(f"the colour must be one of: {', '.join(build.COLOURS)}")
+    write_levels({**old, name: colour})
+    log.info("added confidence level %s", name)
+
+
+def delete_level(name: str) -> None:
+    old = build.load_levels()
+    if name not in old:
+        raise BadRequest("that level does not exist")
+    if any(e["confidence"] == name for e in build.load_essays()):
+        raise BadRequest("an essay still uses that level")
+    if len(old) == 1:
+        raise BadRequest("keep at least one level")
+    write_levels({n: c for n, c in old.items() if n != name})
+    log.info("deleted confidence level %s", name)
+
+
 def save_image(kind: str, data: bytes) -> str:
     ext = IMAGE_TYPES.get(kind)
     if not ext:
@@ -167,6 +203,14 @@ class Handler(BaseHTTPRequestHandler):
         if method == "GET" and action == "doc":
             doc = urllib.parse.parse_qs(url.query).get("path", [""])[0]
             return self.send(200, doc_path(doc).read_text())
+        if method == "GET" and action == "levels":
+            return self.send(200, levels())
+        if method == "POST" and action == "level":
+            add_level(self.json())
+            return self.send(204)
+        if method == "POST" and action == "level-delete":
+            delete_level(self.json().get("name", ""))
+            return self.send(204)
         if method == "POST" and action == "check":
             return self.send(204)
         if method == "POST" and action == "doc":
