@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>About Language Servers, NLP and Reading - tonio</title>
+<meta name="description" content="E-007 · Dec 2026 · ideas">
+<meta name="theme-color" content="#272822">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="mtonio.com">
+<meta property="og:url" content="https://mtonio.com/essays/wip-about-syntax-highlighting">
+<meta property="og:title" content="About Language Servers, NLP and Reading - tonio">
+<meta property="og:description" content="E-007 · Dec 2026 · ideas">
+<meta property="og:image" content="https://mtonio.com/og-map.png">
+<meta property="og:image:width" content="1252">
+<meta property="og:image:height" content="580">
+<meta property="og:image:alt" content="Map of a little pixel town called tonio: small buildings along a road, between woods and a river">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image:alt" content="Map of a little pixel town called tonio: small buildings along a road, between woods and a river">
+<link rel="canonical" href="https://mtonio.com/essays/wip-about-syntax-highlighting">
+<script>try{if(localStorage.getItem('theme')==='lt')document.documentElement.className='lt'}catch(e){}</script>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<div class="page">
+<span class="mk" aria-hidden="true" style="--glyph:url(/glyphs/deity-smoke.svg);right:-160px;top:150px;width:580px;height:640px"></span>
+<div class="wrap">
+<header><a class="home" href="/">tonio</a><nav aria-label="Site"><a class="tab on" href="/essays"><i></i>ESSAYS</a><a class="tab" href="/about"><i></i>ABOUT</a><a class="tab" href="https://docs.google.com/document/d/e/2PACX-1vT_SwY7YOLwgO5fN6P6FAJj2lhnoE2tpRY0Z_sCT3lMH1pGZ__X4Q5CkOiGWLECo-5BqHWT9CSjbN-W/pub" target="_blank" rel="noopener"><i></i>CV ↗</a><button class="sw" type="button" aria-label="Switch to light mode"><b></b></button></nav></header>
+<div class="dots" style="margin-top:14px"></div>
+<main><article data-doc="essays/wip-about-syntax-highlighting">
+<p class="meta mono"><a href="/essays">← Essays</a> &#160; <span style="color:var(--id)">E-007</span> · Dec 2026 · 3 min · <span class="c-pink">[ideas]</span></p>
+<h1>About Language Servers, NLP and Reading</h1>
+
+
+<div class="prose">
+<p>(100% of this text is human written)</p>
+<p>I'm getting used to the AI coding workflow everyone is doing lately. But because of it, I find myself</p>
+<ol>
+<li>having to ask AI to drill down on information or be specific continuously, instead of outputting walls of text</li>
+<li>using &quot;go to reference&quot; / &quot;go to definition&quot; language server tags for code navigation much more than I used to do, and much more proficiently than I did before.</li>
+</ol>
+<p>I don't always review code manually of course, but the times I feel the need the most, it's to understand the scope of a new module, or references of a piece of code. It seems to be the unstable part of the code that still needs revision, the &quot;strategic&quot; (and not tactical) programming that Matt Pocock talks about.</p>
+<p>Because of that I got an idea while watching an Andy Matuschak talk (<a href="https://www.youtube.com/watch?v=ycyCGCtScdc">https://www.youtube.com/watch?v=ycyCGCtScdc</a>) where he said we've had surprisingly little innovation in the way we handle text in the last 20 years, even with all this new tooling we have, I definitely agree.</p>
+<p>The idea would be to have a &quot;go to definition&quot; and &quot;go to reference&quot; reader for natural language. In addition to some sort of syntax highlighting for natural language too. You might think of this idea as naive, like &quot;natural language has ambiguity&quot;, or &quot;prose works differently from procedural code&quot;, but the tooling is here already, we have the NLP formal basis: &quot;go to definition&quot; = &quot;entity linking&quot;, &quot;go to reference&quot;  = &quot;coreference resolution&quot;.</p>
+<p>And since the text is outputted by the LLM itself, it can output these additional &quot;ctags&quot; alongside the text, with the same context it used to generate it. Maybe this experiment makes walls natural language &quot;reviewable&quot;, who knows...</p>
+<p>From what I researched, there is only a company doing a version of this right now as a contract review platform: <a href="https://www.definely.com/">https://www.definely.com/</a>. And there is this arxiv from 2020 <a href="https://arxiv.org/pdf/2009.14237v1">https://arxiv.org/pdf/2009.14237v1</a> with a lot of missing pieces from the tech that an llm would give us for free.</p>
+<p>I'm thinking about doing a PoC with it, maybe. It's a space worth exploring. To think of the things we gained by reading on apple books: line guides for when you're tired + dictionary look ups for weird words of 18th century poetry. It already feels like a huge gain, but feels like more could be done about it, have more &quot;cognitive offload&quot; on the medium.</p>
+<p>Actually, what we have done to reading has been actually destructive instead of constructive in some aspects. If you look at resizable epubs, and how the completely KILLED typesetting, which used to be and still are an art form for many people. And even how harder it is to read these dynamic resizable epubs compared to the originally typesetted PDF/physical books.</p>
+<p>I think the balance weighs too much on negatives for reading for the past decades, that's why that new york times guy came up with the &quot;Post-literate Society&quot; concept. But I think the &quot;brain rot&quot; angle doesnt sum it up, and much can be done with tooling. And would also be cool to &quot;modernize&quot; prose with different primitives, just like programming gets new primitives all the time.</p>
+
+</div>
+<div class="dots" style="margin-top:40px"></div>
+<p class="end" style="margin-top:18px"><a href="/essays">← All essays</a><span class="soft">github@mtonio.com</span></p>
+</article></main>
+<footer><div class="dots"></div><p class="mono">mtonio.com</p></footer>
+</div>
+</div>
+<script src="/site.js"></script>
+</body>
+</html>

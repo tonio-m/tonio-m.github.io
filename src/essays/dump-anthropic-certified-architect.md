@@ -5,6 +5,9 @@ confidence: study notes
 lang: en
 ---
 
+
+This is a thing I usually do when I'm studying for something, which is assemble an almost incomprehensible for anyone else "cheat sheet" for things, with the condensed most important concepts or rules of thumb I discovered while studying. I decided to share this one, from when I got my CKA.
+
 # Introduction to agent skills
 - skills
     - enterprise, personal, project, plugin

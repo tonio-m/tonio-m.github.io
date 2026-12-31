@@ -1,7 +1,7 @@
 ---
 title: 🏠 comprar imóveis
 date: 2024-11-22
-confidence: fairly confident
+confidence: ideas
 lang: pt
 ---
 
