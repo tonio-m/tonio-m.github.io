@@ -216,39 +216,6 @@ def about(text: str, intro: str) -> str:
     return page("About - tonio", "about", "about", body, "/about", plain(intro))
 
 
-def map_page(essays: list[dict]) -> str:
-    """The /map page: not linked from the site yet, a first look at navigating by map."""
-    data = atlas.layout(essays)
-    items = "".join(f'<li><button type="button" class="adm-btn" data-place="{i}">{html.escape(p["title"])}</button></li>'
-                    for i, p in enumerate(data["places"]))
-    payload = json.dumps(data, ensure_ascii=False).replace("</", "<\\/")
-    return f"""<!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="robots" content="noindex">
-<title>Map - tonio</title>
-<script>try{{if(localStorage.getItem('theme')==='lt')document.documentElement.className='lt'}}catch(e){{}}</script>
-<link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap">
-<link rel="stylesheet" href="/style.css">
-</head>
-<body class="map-body">
-<canvas id="map" aria-label="Map of the site: click a place to walk there, drag to pan, scroll or pinch to zoom"></canvas>
-<a class="home map-home" href="/">tonio</a>
-<div class="map-zoom"><button type="button" class="adm-btn" id="zoom-in" aria-label="Zoom in">+</button><button type="button" class="adm-btn" id="zoom-out" aria-label="Zoom out">−</button></div>
-<details class="map-list"><summary class="tab"><i></i>PLACES</summary><ul>{items}</ul></details>
-<div class="map-card" id="map-card" role="status" hidden><p class="mc-meta mono"></p><p class="mc-title"></p><a class="tab on" href="/">OPEN →</a></div>
-<script type="application/json" id="map-data">{payload}</script>
-<script src="/map.js"></script>
-</body>
-</html>
-"""
-
-
 def build() -> int:
     """Rebuild every page from src/. Returns the number of pages written."""
     essays = load_essays()
@@ -257,7 +224,6 @@ def build() -> int:
     out = {"index.html": home(essays, intro), "essays.html": essays_index(essays),
            "about.html": about((SRC / "pages" / "about.md").read_text(), intro)}
     out |= {f'essays/{e["slug"]}.html': essay_page(e) for e in essays}
-    out["map.html"] = map_page(essays)
     for name, text in out.items():
         (ROOT / name).write_text(text)
     return len(out)
