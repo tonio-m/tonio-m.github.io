@@ -62,6 +62,7 @@ details.recent summary .count::after{content:" ▸"}
 details.recent[open] summary .count::after{content:" ▾"}
 .count{font-size:12px;letter-spacing:0}
 .recent-list{border-left:2px solid var(--line);margin-top:6px;padding-left:12px}
+#town{margin:0 0 28px;min-height:calc(min(100vw - 48px,632px) + 94px)} /* town.js fills it: square map plus its frame */
 
 /* about */
 .prose.about{margin-top:28px}

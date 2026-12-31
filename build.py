@@ -37,9 +37,8 @@ LEVELS = SRC / "confidence.json"  # confidence levels: {name: colour}
 COLOURS = {"blue": "c-study", "green": "c-certain", "yellow": "c-fair", "grey": "c-joke", "brown": "c-old",
            "pink": "c-pink", "purple": "c-purple"}
 LANGS = ("en", "pt")
-# Link preview image: Dresden Codex pp. 60 + 47, SLUB Dresden scans (public domain), colour-graded
-OG_IMAGE = ("/og.jpg", "Dresden Codex pages 60 and 47: three figures on a red ground beside glyph columns "
-            "and a seated blue figure")
+# Link preview image: a corner of the town from the home page map (town.js)
+OG_IMAGE = ("/og-map.png", "Map of a little pixel town called tonio: small buildings along a road, between woods and a river")
 # Background glyph per page: (file in glyphs/, inline position from the design)
 FIGURES = {
     "home": ("descending-god", "right:-40px;top:40px;width:560px;height:1400px"),
@@ -61,7 +60,7 @@ def nav(active: str) -> str:
 
 
 def preview_tags(title: str, path: str, desc: str) -> str:
-    """Open Graph + Twitter card tags, so links to the page unfurl with the codex image."""
+    """Open Graph + Twitter card tags, so links to the page unfurl with a picture of the town."""
     title, desc = html.escape(title), html.escape(desc)
     image, alt = OG_IMAGE
     return f"""<meta name="description" content="{desc}">
@@ -72,8 +71,8 @@ def preview_tags(title: str, path: str, desc: str) -> str:
 <meta property="og:title" content="{title}">
 <meta property="og:description" content="{desc}">
 <meta property="og:image" content="{SITE}{image}">
-<meta property="og:image:width" content="1200">
-<meta property="og:image:height" content="630">
+<meta property="og:image:width" content="1252">
+<meta property="og:image:height" content="580">
 <meta property="og:image:alt" content="{html.escape(alt)}">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image:alt" content="{html.escape(alt)}">"""
@@ -167,10 +166,25 @@ def plain(text: str) -> str:
     return " ".join(re.sub(r"<[^>]+>", "", md.render(text)).split())
 
 
+def town_data(essays: list[dict]) -> str:
+    """The pages town.js turns into buildings: about, CV, then essays oldest first (new ones go last)."""
+    vecs = atlas.vectors(essays)
+    places = [{"slug": "about", "title": "About", "url": "/about", "note": "", "words": 0, "like": ["cv"]},
+              {"slug": "cv", "title": "CV", "url": CV, "note": "", "words": 0, "like": ["about"]}]
+    for e in reversed(essays):
+        others = sorted((o for o in essays if o is not e), key=lambda o: -atlas.similarity(e, o, vecs))
+        places.append({"slug": e["slug"], "title": e["title"], "url": f'/essays/{e["slug"]}',
+                       "note": f'{e["id"]} · {e["date"]:%b %Y}', "words": len(e["body"].split()),
+                       "like": [o["slug"] for o in others[:2]]})
+    return json.dumps(places, ensure_ascii=False).replace("</", "<\\/")
+
+
 def home(essays: list[dict], intro: str) -> str:
     rows = "\n".join(essay_row(e) for e in essays[:RECENT])
     body = f"""<main style="margin-top:64px">
 <div class="lede" data-doc="pages/home">{md.render(intro)}</div>
+<div id="town"></div>
+<script type="application/json" id="town-data">{town_data(essays)}</script>
 <details class="recent">
 <summary class="tab"><span style="display:inline-flex;align-items:center;gap:10px"><i></i>RECENT</span><span class="count mono">{min(RECENT, len(essays))} essays</span></summary>
 <div class="recent-list">

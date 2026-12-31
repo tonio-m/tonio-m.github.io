@@ -29,6 +29,19 @@
   label();
 })();
 
+// Home: the town map is fetched when it is about to come into view.
+(function () {
+  var town = document.getElementById('town');
+  if (!town) return;
+  new IntersectionObserver(function (seen, watch) {
+    if (!seen[seen.length - 1].isIntersecting) return;
+    watch.disconnect();
+    var s = document.createElement('script');
+    s.src = '/town.js';
+    document.body.appendChild(s);
+  }, { rootMargin: '300px' }).observe(town);
+})();
+
 // Admin mode: pasting the admin token anywhere on the site (outside a text field) unlocks
 // the editor. The token is checked by the server, then kept in this browser until "Lock".
 (function () {
